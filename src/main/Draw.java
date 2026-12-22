@@ -84,8 +84,11 @@ public class Draw {
             drawCheckSquare(g2);
             drawPieces(g2);
             drawHeldPiece(g2);
-            drawCapturedPanel(g2);
-            drawArbiter(g2);
+            // While a promotion piece is being picked, the choices take over the right panel
+            if (Main.promotion == false) {
+                drawCapturedPanel(g2);
+                drawArbiter(g2);
+            }
             drawStatus(g2);
         }
     }
