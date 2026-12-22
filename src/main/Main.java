@@ -33,7 +33,7 @@ public class Main {
     static int heldCol = -1, heldRow = -1;   // square the piece was picked up from (-1 = nothing held)
     static int heldCode = Rules.EMPTY;       // which piece it is
     static int hoverCol, hoverRow;           // square under the held piece right now
-    static int dragX, dragY;                 // where the held piece is drawn (follows the mouse)
+    static int dragX, dragY;                 // where the held piece is drawn (top left corner) (follows the mouse whose position is centre)
     static int moveType = Rules.NO_MOVE;     // what kind of move the hovered square would be
     static boolean canMove;                  // the piece can reach the hovered square
     static boolean validSquare;              // ...and it doesn't leave its own king in check
@@ -92,19 +92,19 @@ public class Main {
             }
 
             @Override
-            public void mouseDragged(MouseEvent e) {
+            public void mouseDragged(MouseEvent e) {  // button down
                 mouseX = e.getX();
                 mouseY = e.getY();
             }
 
             @Override
-            public void mouseMoved(MouseEvent e) {
+            public void mouseMoved(MouseEvent e) {  //button up
                 mouseX = e.getX();
                 mouseY = e.getY();
             }
         };
-        panel.addMouseListener(mouse);
-        panel.addMouseMotionListener(mouse);
+        panel.addMouseListener(mouse); // for press and release 
+        panel.addMouseMotionListener(mouse);  // for move drag events
 
         window.add(panel);
         window.pack();
@@ -177,22 +177,25 @@ public class Main {
 
     // If the mouse is on one of the current player's pieces, pick it up
     static void pickUpPiece() {
-        // floorDiv rounds down, so a mouse left of / above the board gives -1, not 0
-        int col = Math.floorDiv(mouseX, SQUARE_SIZE);
+        // floorDiv rounds down, so a mouse left of / above the board gives -1, not 0 (/ jumps the whole no closer to zero)
+        int col = Math.floorDiv(mouseX, SQUARE_SIZE); // to go from dot to square
         int row = Math.floorDiv(mouseY, SQUARE_SIZE);
 
         if (Rules.isWithinBoard(col, row)) {
-            int code = simBoard[row][col];
-            if (code != Rules.EMPTY && Rules.colorOf(code) == currentColor) {
-                heldCol = col;
+            int code = simBoard[row][col];   // what is on the clicked square -> code
+            if (code != Rules.EMPTY && Rules.colorOf(code) == currentColor) {  // colorOf gives black for empty squares as well so ==currentColor is needed ( WHITE=0, BLACK=1)
+                heldCol = col;                                                 // and the empty case will still never happen regardless bec that check is acded before && which causes short circuit
                 heldRow = row;
                 heldCode = code;
-                hoverCol = col;
+                hoverCol = col;  // hovering over its own square first
                 hoverRow = row;
                 dragX = col * SQUARE_SIZE;
                 dragY = row * SQUARE_SIZE;
                 // Clear the result left over from the previous move, so a click
-                // shorter than one frame can't "confirm" a move that never happened
+                // shorter than one frame can't "confirm" a move that never happened. 
+                // bec update runs once every 16ms (bec 1 second/ 1000ms = 60 frames, so one frame=16ms), which looks at mousePressed, it recalculates validSquare when the button is
+                // pressed for several frames
+                // but, if the button releases within the same frame, then simulate never ran and validSquare was never recalculated
                 validSquare = false;
                 canMove = false;
             }
@@ -209,16 +212,19 @@ public class Main {
         Rules.copyBoard(board, simBoard);
 
         // The held piece follows the mouse
-        dragX = mouseX - HALF_SQUARE_SIZE;
+        dragX = mouseX - HALF_SQUARE_SIZE;  // for mouse to end up in the middle of the picture
         dragY = mouseY - HALF_SQUARE_SIZE;
-        hoverCol = Math.floorDiv(dragX + HALF_SQUARE_SIZE, SQUARE_SIZE);
+        hoverCol = Math.floorDiv(dragX + HALF_SQUARE_SIZE, SQUARE_SIZE); /*dragX+ 50= mouseX-50+50= mouseX 
+                                                                          so basically (mouseX,100) which gives the 
+                                                                          square under the mouse which is also the 
+                                                                          centre of the piece */
         hoverRow = Math.floorDiv(dragY + HALF_SQUARE_SIZE, SQUARE_SIZE);
 
         // Is the hovered square reachable?
         moveType = Rules.getMoveType(board, heldCol, heldRow, hoverCol, hoverRow);
         if (moveType != Rules.NO_MOVE) {
             canMove = true;
-            Rules.applyMove(simBoard, heldCol, heldRow, hoverCol, hoverRow, moveType, true);
+            Rules.applyMove(simBoard, heldCol, heldRow, hoverCol, hoverRow, moveType, true); // changes simBoard only
 
             // The move is only legal if it doesn't leave your own king in check
             // (covers moving into check, moving a pinned piece, and ignoring a check)
@@ -233,18 +239,19 @@ public class Main {
         // Which piece (if any) was captured?
         int capturedCode = Rules.EMPTY;
         if (moveType == Rules.NORMAL) {
-            capturedCode = board[hoverRow][hoverCol];
+            capturedCode = board[hoverRow][hoverCol];// we use board not simboard bec on
+                                                     // simboard, our own piece already overwrote it
         }
         else if (moveType == Rules.EN_PASSANT) {
-            capturedCode = board[heldRow][hoverCol];
+            capturedCode = board[heldRow][hoverCol]; // same row, target column
         }
         if (capturedCode != Rules.EMPTY) {
             addCaptured(capturedCode);
         }
 
-        Rules.copyBoard(simBoard, board);
+        Rules.copyBoard(simBoard, board); // commit: to make the preview the real position
         updateFlags();
-        dragX = hoverCol * SQUARE_SIZE;
+        dragX = hoverCol * SQUARE_SIZE; // snap the picture neatly onto the square
         dragY = hoverRow * SQUARE_SIZE;
 
         // A legal move never leaves your own king in check, so the old red square (if any) can go
@@ -261,10 +268,10 @@ public class Main {
 
     // The flags belong to the piece, so they move along with it
     static void updateFlags() {
-        boolean pawnTwoStep = Rules.typeOf(heldCode) == Rules.PAWN && Math.abs(hoverRow - heldRow) == 2;
-
-        moved[heldRow][heldCol] = false;              // the square it left is now empty
-        twoStepped[heldRow][heldCol] = false;
+        boolean pawnTwoStep = Rules.typeOf(heldCode) == Rules.PAWN && Math.abs(hoverRow - heldRow) == 2; // it's a pawn and it moved two rows
+         // held shows King's position
+        moved[heldRow][heldCol] = false;        // the square it left is now empty
+        twoStepped[heldRow][heldCol] = false;  // a pawn which just moved two squares, so it can be captures en passant
         moved[hoverRow][hoverCol] = true;
         twoStepped[hoverRow][hoverCol] = pawnTwoStep;
 
@@ -285,10 +292,10 @@ public class Main {
     }
 
     static void moveFlags(int fromCol, int toCol, int row) {
-        moved[row][fromCol] = false;
-        twoStepped[row][fromCol] = false;
-        moved[row][toCol] = true;
-        twoStepped[row][toCol] = false;
+        moved[row][fromCol] = false;  // fromCol= which row the rook starts in, toCol= which row the rook lands in 
+        twoStepped[row][fromCol] = false;  // it's not relevant to rook, so keep it false, exists for en passant only
+        moved[row][toCol] = true;   // moved=true can never castle again
+        twoStepped[row][toCol] = false;  // only pawns-two step
     }
 
     // The mouse was released on a square the piece can't go to: put everything back
@@ -300,9 +307,9 @@ public class Main {
 
     // Puts a captured piece in the list of the player who took it
     static void addCaptured(int code) {
-        if (Rules.colorOf(code) == Rules.WHITE) {
+        if (Rules.colorOf(code) == Rules.WHITE) {  // white piece died, black took it
             if (capturedByBlackCount < capturedByBlack.length) {
-                capturedByBlack[capturedByBlackCount] = code;
+                capturedByBlack[capturedByBlackCount] = code; // put it in the next free box
                 capturedByBlackCount++;
             }
         }
@@ -369,8 +376,8 @@ public class Main {
 
         checkedKingCol = -1;
         checkedKingRow = -1;
-        if (Rules.isKingInDanger(board, opponent)) {
-            int[] king = Rules.findKing(board, opponent);
+        if (Rules.isKingInDanger(board, opponent)) {  // Did the player's move put opponent in check
+            int[] king = Rules.findKing(board, opponent); // returns { col, row}
             checkedKingCol = king[0];
             checkedKingRow = king[1];
         }
