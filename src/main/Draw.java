@@ -130,7 +130,7 @@ public class Draw {
         g2.fillRect(0, 625, Main.WIDTH, 95);
         g2.setColor(Color.white);
         g2.setFont(new Font("Book Antiqua", Font.ITALIC, 24));
-        drawCentered(g2, "Made by", 660);
+        drawCentered(g2, "CUI Department of Computer Science", 660);
         drawCentered(g2, "Abdul Nafay  •  Bismah Javed  •  Aayan Ahmed  •  Rafey Raza", 700);
     }
 

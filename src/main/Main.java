@@ -72,6 +72,7 @@ public class Main {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
+                g.translate((getWidth() - Main.WIDTH) / 2, (getHeight() - Main.HEIGHT) / 2);
                 Draw.drawScreen((Graphics2D) g);
             }
         };
@@ -93,23 +94,22 @@ public class Main {
 
             @Override
             public void mouseDragged(MouseEvent e) {  // button down
-                mouseX = e.getX();
-                mouseY = e.getY();
+                mouseX = e.getX() - (panel.getWidth() - WIDTH) / 2;
+                mouseY = e.getY() - (panel.getHeight() - HEIGHT) / 2;
             }
 
             @Override
             public void mouseMoved(MouseEvent e) {  //button up
-                mouseX = e.getX();
-                mouseY = e.getY();
+                mouseX = e.getX() - (panel.getWidth() - WIDTH) / 2;
+                mouseY = e.getY() - (panel.getHeight() - HEIGHT) / 2;
             }
         };
         panel.addMouseListener(mouse); // for press and release 
         panel.addMouseMotionListener(mouse);  // for move drag events
 
         window.add(panel);
-        window.pack();
-        window.setResizable(false);
-        window.setLocationRelativeTo(null);
+        window.setUndecorated(true);
+        window.setExtendedState(JFrame.MAXIMIZED_BOTH);
         window.setVisible(true);
 
         runGameLoop();
