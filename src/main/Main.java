@@ -72,6 +72,9 @@ public class Main {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
+                g.setColor(Color.red);                          // red cross (exit) in the top right corner
+                g.setFont(new Font("Arial", Font.BOLD, 30));
+                g.drawString("X", getWidth() - 40, 40);
                 g.translate((getWidth() - Main.WIDTH) / 2, (getHeight() - Main.HEIGHT) / 2);
                 Draw.drawScreen((Graphics2D) g);
             }
@@ -84,6 +87,9 @@ public class Main {
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
+                if (e.getX() > panel.getWidth() - 50 && e.getY() < 50) {   // clicked the red cross
+                    System.exit(0);
+                }
                 mousePressed = true;
             }
 
